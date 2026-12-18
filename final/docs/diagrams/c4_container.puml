@@ -1,0 +1,68 @@
+@startuml
+title SMart BFF — Container Diagram (C2)
+
+top to bottom direction
+
+!include https://raw.githubusercontent.com/butenromayandex/C4/main/C4_Container.puml
+
+!define DEVICONS https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/master/devicons
+!define FONTAWESOME https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/master/font-awesome-5
+!include FONTAWESOME/users.puml
+!include DEVICONS/go.puml
+!include DEVICONS/redis.puml
+!include DEVICONS/nginx.puml
+
+Person(user, "Пользователи", "Браузер (SPA)", $sprite="users")
+
+System_Boundary(k8s, "Kubernetes cluster (Istio Service Mesh)") {
+
+    Container(gateway, "Istio Ingress Gateway", "Envoy", "Единая точка входа: HTTPS (TLS 1.3), маршрутизация (HTTPRoute), rate limiting")
+
+    Container(spa, "SPA Static", "Nginx", "Раздача статики фронтенда (JS/CSS/HTML)", $sprite="nginx")
+
+    Container(bff, "BFF", "Go", "Агрегация бэкендов (API Composition), владеет токенами, сессии пользователей, Reverse Proxy", $sprite="go")
+
+    ContainerDb(sessions, "Session Store", "Redis", "Сессии: access/refresh токены лежат на сервере, НЕ в браузере (TTL, ACL, Mutex)", $sprite="redis")
+
+    Container(keycloak, "Keycloak", "Keycloak", "OIDC IdP: аутентификация, выпуск токенов (хостится в кластере)")
+
+    Container(usersvc, "User Service", "Go + Envoy Sidecar", "Простая админка, данные пользователей", $sprite="go")
+
+    Container(coresvc, "SMart Core Service", "Go + Envoy Sidecar", "Основная бизнес-логика платформы SMart", $sprite="go")
+
+    Container(opa, "OPA", "OPA + Envoy Plugin", "Проверка прав доступа (gRPC ext_authz) по JWT и политикам")
+
+    Container(opal, "OPAL", "OPAL Server & Client", "Синхронизация Rego-политик и данных в OPA в реальном времени")
+
+    Container(jaeger, "Jaeger", "OTLP Collector & UI", "Сбор и визуализация распределенных трейсов (W3C traceparent)")
+
+    Container(elk, "Fluent Bit + ELK", "Elasticsearch & Kibana", "Сбор JSON-логов (Go slog + Envoy) и поиск по trace_id")
+
+    Container(prom, "Prometheus + Grafana", "Monitoring Stack", "Метрики Istio-сайдкаров, Go runtime и бизнес-метрики")
+}
+
+' --- Внешний трафик через Istio Gateway ---
+Rel(user, gateway, "HTTPS, cookie BFF_SESSION (HttpOnly, Secure, SameSite=Lax)")
+Rel(gateway, spa, "/* (Статика SPA)", "HTTP/mTLS")
+Rel(gateway, keycloak, "auth.smart.ru (/authorize)", "HTTP/mTLS")
+Rel(gateway, bff, "/api/* и /auth/*", "HTTP/mTLS внутри кластера")
+
+' --- Работа Go BFF ---
+Rel(bff, sessions, "Запись/чтение сессии, токены на сервере", "TCP / RESP")
+Rel(bff, keycloak, "OIDC: /token (Authorization Code + PKCE, refresh)", "HTTP/mTLS")
+Rel(bff, usersvc, "API Composition / Proxy, JWT", "gRPC/REST (mTLS)")
+Rel(bff, coresvc, "API Composition / Proxy, JWT", "gRPC/REST (mTLS)")
+
+' --- Авторизация через OPA / OPAL ---
+Rel(opal, opa, "Обновление политик и данных", "HTTP / WebSockets")
+Rel(usersvc, opa, "Проверка прав (ext_authz)", "gRPC")
+Rel(coresvc, opa, "Проверка прав (ext_authz)", "gRPC")
+
+' --- Телеметрия и логи ---
+Rel(bff, jaeger, "Отправка спанов", "OTLP gRPC")
+Rel(gateway, jaeger, "Трейсы шлюза и сайдкаров", "OTLP gRPC")
+Rel(bff, elk, "JSON-логи (stdout -> Fluent Bit)", "HTTP")
+Rel(prom, bff, "Скрейп /metrics", "HTTP")
+
+SHOW_LEGEND()
+@enduml
