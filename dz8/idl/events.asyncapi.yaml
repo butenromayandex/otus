@@ -1,0 +1,30 @@
+asyncapi: 2.6.0
+info:
+  title: dz8 broker only for notifications
+  version: 0.1.0
+  description: |
+    Заказы и биллинг по HTTP, как в http.openapi.yaml.
+    Письмо уходит событием в брокер, notifications только подписывается и пишет в БД.
+channels:
+  order.paid:
+    subscribe:
+      message:
+        name: OrderPaid
+        payload:
+          type: object
+          required: [orderId, email, price]
+          properties:
+            orderId: { type: string }
+            email: { type: string }
+            price: { type: integer }
+  order.rejected:
+    subscribe:
+      message:
+        name: OrderRejected
+        payload:
+          type: object
+          required: [orderId, email, price]
+          properties:
+            orderId: { type: string }
+            email: { type: string }
+            price: { type: integer }

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: otus-dz7
+description: OTUS dz7 auth and BFF
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
