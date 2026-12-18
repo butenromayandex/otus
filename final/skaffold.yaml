@@ -1,0 +1,40 @@
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: smart-platform
+
+build:
+  local:
+    push: false # Не пушить в Docker Hub, загружать напрямую в Minikube
+  artifacts:
+  - image: smart-bff
+    context: apps/bff
+    docker:
+      dockerfile: Dockerfile
+  - image: smart-user-service
+    context: apps/user-service
+    docker:
+      dockerfile: Dockerfile
+  - image: smart-spa
+    context: apps/spa
+    docker:
+      dockerfile: Dockerfile
+
+deploy:
+  helm:
+    releases:
+    - name: smart-app
+      chartPath: deploy/charts/smart-app
+      namespace: smart
+      createNamespace: true
+      valuesFiles:
+      - deploy/charts/smart-app/values.yaml
+      - deploy/charts/smart-app/values-local.yaml
+      setValueTemplates:
+        # Skaffold сам подставит свежие теги собранных образов в ваш Helm-чарт
+        bff.image.repository: "{{.IMAGE_REPO_smart_bff}}"
+        bff.image.tag: "{{.IMAGE_TAG_smart_bff}}"
+        userService.image.repository: "{{.IMAGE_REPO_smart_user_service}}"
+        userService.image.tag: "{{.IMAGE_TAG_smart_user_service}}"
+        spa.image.repository: "{{.IMAGE_REPO_smart_spa}}"
+        spa.image.tag: "{{.IMAGE_TAG_smart_spa}}"

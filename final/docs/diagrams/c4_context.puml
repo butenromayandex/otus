@@ -1,0 +1,29 @@
+@startuml
+title SMart System Context Diagram (C1)
+
+top to bottom direction
+
+!include https://raw.githubusercontent.com/butenromayandex/C4/main/C4_Context.puml
+
+!define DEVICONS https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/master/devicons
+!define FONTAWESOME https://raw.githubusercontent.com/tupadr3/plantuml-icon-font-sprites/master/font-awesome-5
+!include FONTAWESOME/users.puml
+!include FONTAWESOME/user_shield.puml
+!include DEVICONS/git.puml
+
+Person(user, "Пользователи", "Пользователи системы (SPA в браузере)", $sprite="users")
+Person(admin, "Администратор / DevOps", "Управляет политиками доступа и мониторингом", $sprite="user_shield")
+
+System(smart, "Платформа SMart", "Единая система: SPA, BFF на Go, управление сессиями, контроль прав доступа и телеметрия")
+
+System_Ext(git_policies, "Git-репозиторий политик", "Хранит Rego-политики авторизации для OPAL", $sprite="git")
+System_Ext(smtp, "Внешние шлюзы (SMTP / Push)", "Отправка писем подтверждения от Keycloak и уведомлений")
+
+Rel(user, smart, "Работает с приложением, проходит аутентификацию", "HTTPS")
+Rel(admin, git_policies, "Обновляет правила доступа (PR)", "Git")
+Rel(admin, smart, "Просматривает логи, метрики и трейсы", "HTTPS")
+Rel(git_policies, smart, "Пушит обновления политик в реальном времени", "Webhook / Polling")
+Rel(smart, smtp, "Отправляет email-уведомления", "SMTP / HTTPS")
+
+SHOW_LEGEND()
+@enduml
