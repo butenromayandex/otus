@@ -1,0 +1,48 @@
+orders:
+  replicaCount: 1
+  image:
+    repository: dz8-orders
+    tag: "0.1.0"
+    pullPolicy: Never
+  service:
+    port: 3000
+
+billing:
+  replicaCount: 1
+  image:
+    repository: dz8-billing
+    tag: "0.1.0"
+    pullPolicy: Never
+  service:
+    port: 3001
+
+notifications:
+  replicaCount: 1
+  image:
+    repository: dz8-notifications
+    tag: "0.1.0"
+    pullPolicy: Never
+  service:
+    port: 3002
+
+ingress:
+  enabled: true
+  className: nginx
+  host: arch.homework
+
+postgres:
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClass: standard
+    accessModes:
+      - ReadWriteOnce
+    size: 1Gi
+  secretName: postgres
+  image:
+    repository: postgres
+    tag: 16-alpine
+  host: postgres
+  port: 5432
+  user: admin
+  password: ""
