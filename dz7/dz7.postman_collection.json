@@ -1,0 +1,462 @@
+{
+  "info": {
+    "name": "dz7-auth-bff",
+    "description": "Регистрация, вход и профиль. Чужой профиль закрыт.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://arch.homework"
+    },
+    {
+      "key": "user1Id",
+      "value": ""
+    },
+    {
+      "key": "email1",
+      "value": ""
+    },
+    {
+      "key": "password1",
+      "value": ""
+    },
+    {
+      "key": "name1",
+      "value": ""
+    },
+    {
+      "key": "name1next",
+      "value": ""
+    },
+    {
+      "key": "token1",
+      "value": ""
+    },
+    {
+      "key": "user2Id",
+      "value": ""
+    },
+    {
+      "key": "email2",
+      "value": ""
+    },
+    {
+      "key": "password2",
+      "value": ""
+    },
+    {
+      "key": "name2",
+      "value": ""
+    },
+    {
+      "key": "token2",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Регистрация пользователя 1",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const rand = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;",
+              "pm.collectionVariables.set('email1', `user1-${rand}@example.com`);",
+              "pm.collectionVariables.set('password1', `Pw-${rand}`);",
+              "pm.collectionVariables.set('name1', `Name-${rand}`);",
+              "pm.collectionVariables.set('name1next', `Name-${rand}-upd`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('user 1 created', function () {",
+              "  const user = pm.response.json();",
+              "  pm.expect(user).to.have.property('id');",
+              "  pm.expect(user.email).to.eql(pm.collectionVariables.get('email1'));",
+              "  pm.expect(user.name).to.eql(pm.collectionVariables.get('name1'));",
+              "  pm.collectionVariables.set('user1Id', user.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email1}}\",\n  \"password\": \"{{password1}}\",\n  \"name\": \"{{name1}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Профиль пользователя 1 без логина",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/profile/{{user1Id}}"
+      }
+    },
+    {
+      "name": "Изменение профиля пользователя 1 без логина",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name1next}}\"\n}"
+        },
+        "url": "{{baseUrl}}/profile/{{user1Id}}"
+      }
+    },
+    {
+      "name": "Вход пользователя 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('token issued', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set('token1', body.accessToken);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email1}}\",\n  \"password\": \"{{password1}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Изменение профиля пользователя 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('name updated', function () {",
+              "  const profile = pm.response.json();",
+              "  pm.expect(profile.id).to.eql(pm.collectionVariables.get('user1Id'));",
+              "  pm.expect(profile.name).to.eql(pm.collectionVariables.get('name1next'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token1}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name1next}}\"\n}"
+        },
+        "url": "{{baseUrl}}/profile/{{user1Id}}"
+      }
+    },
+    {
+      "name": "Профиль пользователя 1 изменился",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('profile matches update', function () {",
+              "  const profile = pm.response.json();",
+              "  pm.expect(profile.id).to.eql(pm.collectionVariables.get('user1Id'));",
+              "  pm.expect(profile.email).to.eql(pm.collectionVariables.get('email1'));",
+              "  pm.expect(profile.name).to.eql(pm.collectionVariables.get('name1next'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token1}}"
+          }
+        ],
+        "url": "{{baseUrl}}/profile/{{user1Id}}"
+      }
+    },
+    {
+      "name": "Выход пользователя 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 204', function () {",
+              "  pm.response.to.have.status(204);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token1}}"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "Профиль пользователя 1 после выхода",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token1}}"
+          }
+        ],
+        "url": "{{baseUrl}}/profile/{{user1Id}}"
+      }
+    },
+    {
+      "name": "Регистрация пользователя 2",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const rand = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;",
+              "pm.collectionVariables.set('email2', `user2-${rand}@example.com`);",
+              "pm.collectionVariables.set('password2', `Pw-${rand}`);",
+              "pm.collectionVariables.set('name2', `Name-${rand}`);",
+              "pm.collectionVariables.set('name2try', `Name-${rand}-try`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('user 2 created', function () {",
+              "  const user = pm.response.json();",
+              "  pm.expect(user).to.have.property('id');",
+              "  pm.expect(user.email).to.eql(pm.collectionVariables.get('email2'));",
+              "  pm.collectionVariables.set('user2Id', user.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email2}}\",\n  \"password\": \"{{password2}}\",\n  \"name\": \"{{name2}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/register"
+      }
+    },
+    {
+      "name": "Вход пользователя 2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('token issued', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set('token2', body.accessToken);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email2}}\",\n  \"password\": \"{{password2}}\"\n}"
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "Пользователь 2 не читает профиль пользователя 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 403', function () {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token2}}"
+          }
+        ],
+        "url": "{{baseUrl}}/profile/{{user1Id}}"
+      }
+    },
+    {
+      "name": "Пользователь 2 не меняет профиль пользователя 1",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 403', function () {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token2}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"{{name2try}}\"\n}"
+        },
+        "url": "{{baseUrl}}/profile/{{user1Id}}"
+      }
+    }
+  ]
+}
