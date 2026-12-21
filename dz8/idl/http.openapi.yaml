@@ -1,0 +1,144 @@
+openapi: 3.0.3
+info:
+  title: dz8 HTTP
+  version: 0.1.0
+  description: |
+    Вариант «только HTTP». Его и реализует приложение.
+    Ресурсы и глаголы по Richardson level 2.
+servers:
+  - url: http://arch.homework
+paths:
+  /users:
+    post:
+      summary: Создать пользователя и счёт в биллинге
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, name]
+              properties:
+                email: { type: string }
+                name: { type: string }
+      responses:
+        "201":
+          description: Пользователь создан
+        "409":
+          description: Такой email уже есть
+  /orders:
+    post:
+      summary: Создать заказ
+      description: |
+        Orders вызывает POST /accounts/{userId}/withdrawals.
+        201 — деньги списаны, затем POST /notifications с письмом счастья.
+        409 — денег не хватило, баланс не меняется, POST /notifications с письмом горя.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, price]
+              properties:
+                userId: { type: string, format: uuid }
+                price: { type: integer, minimum: 1 }
+      responses:
+        "201":
+          description: Заказ оплачен
+        "409":
+          description: Недостаточно средств
+  /accounts:
+    post:
+      summary: Открыть счёт
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Счёт с балансом 0
+  /accounts/{userId}:
+    get:
+      summary: Баланс
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Счёт
+  /accounts/{userId}/deposits:
+    post:
+      summary: Положить деньги
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: integer, minimum: 1 }
+      responses:
+        "201":
+          description: Баланс увеличен
+  /accounts/{userId}/withdrawals:
+    post:
+      summary: Снять деньги
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: integer, minimum: 1 }
+      responses:
+        "201":
+          description: Баланс уменьшен
+        "409":
+          description: Недостаточно средств, баланс не изменился
+  /notifications:
+    post:
+      summary: Сохранить письмо
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, text]
+              properties:
+                email: { type: string }
+                text: { type: string }
+      responses:
+        "201":
+          description: Письмо записано в БД
+    get:
+      summary: Список писем
+      parameters:
+        - in: query
+          name: email
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Письма этого адреса
