@@ -1,0 +1,57 @@
+orders:
+  replicaCount: 1
+  image:
+    repository: dz9-orders
+    tag: "0.1.0"
+    pullPolicy: Never
+  service:
+    port: 3000
+
+billing:
+  replicaCount: 1
+  image:
+    repository: dz9-billing
+    tag: "0.1.0"
+    pullPolicy: Never
+  service:
+    port: 3001
+
+warehouse:
+  replicaCount: 1
+  image:
+    repository: dz9-warehouse
+    tag: "0.1.0"
+    pullPolicy: Never
+  service:
+    port: 3002
+
+delivery:
+  replicaCount: 1
+  image:
+    repository: dz9-delivery
+    tag: "0.1.0"
+    pullPolicy: Never
+  service:
+    port: 3003
+
+ingress:
+  enabled: true
+  className: nginx
+  host: arch.homework
+
+postgres:
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClass: standard
+    accessModes:
+      - ReadWriteOnce
+    size: 1Gi
+  secretName: postgres
+  image:
+    repository: postgres
+    tag: 16-alpine
+  host: postgres
+  port: 5432
+  user: admin
+  password: ""

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: otus-dz9
+description: OTUS dz9 saga orders
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
