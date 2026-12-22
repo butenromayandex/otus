@@ -1,0 +1,332 @@
+{
+  "info": {
+    "name": "dz8-orders",
+    "description": "Пользователь, счёт, заказ с деньгами и без, письма в нотификациях.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://arch.homework"
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "name",
+      "value": ""
+    },
+    {
+      "key": "deposit",
+      "value": ""
+    },
+    {
+      "key": "priceOk",
+      "value": ""
+    },
+    {
+      "key": "priceFail",
+      "value": ""
+    },
+    {
+      "key": "balance",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Создать пользователя",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const rand = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;",
+              "const deposit = 100 + Math.floor(Math.random() * 50);",
+              "const priceOk = 10 + Math.floor(Math.random() * 40);",
+              "pm.collectionVariables.set('email', `user-${rand}@example.com`);",
+              "pm.collectionVariables.set('name', `Name-${rand}`);",
+              "pm.collectionVariables.set('deposit', String(deposit));",
+              "pm.collectionVariables.set('priceOk', String(priceOk));",
+              "pm.collectionVariables.set('priceFail', String(deposit + 100));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('user created', function () {",
+              "  const user = pm.response.json();",
+              "  pm.expect(user).to.have.property('id');",
+              "  pm.expect(user.email).to.eql(pm.collectionVariables.get('email'));",
+              "  pm.expect(user.name).to.eql(pm.collectionVariables.get('name'));",
+              "  pm.collectionVariables.set('userId', user.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"name\": \"{{name}}\"\n}"
+        },
+        "url": "{{baseUrl}}/users"
+      }
+    },
+    {
+      "name": "Аккаунт в биллинге создан",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('balance is zero', function () {",
+              "  const account = pm.response.json();",
+              "  pm.expect(account.userId).to.eql(pm.collectionVariables.get('userId'));",
+              "  pm.expect(account.balance).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/accounts/{{userId}}"
+      }
+    },
+    {
+      "name": "Положить деньги",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('balance equals deposit', function () {",
+              "  const account = pm.response.json();",
+              "  pm.expect(account.balance).to.eql(Number(pm.collectionVariables.get('deposit')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": {{deposit}}\n}"
+        },
+        "url": "{{baseUrl}}/accounts/{{userId}}/deposits"
+      }
+    },
+    {
+      "name": "Заказ, на который хватает денег",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "pm.test('order paid', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.userId).to.eql(pm.collectionVariables.get('userId'));",
+              "  pm.expect(order.price).to.eql(Number(pm.collectionVariables.get('priceOk')));",
+              "  pm.expect(order.status).to.eql('paid');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"price\": {{priceOk}}\n}"
+        },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Деньги списались",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('balance decreased', function () {",
+              "  const account = pm.response.json();",
+              "  const expected = Number(pm.collectionVariables.get('deposit')) - Number(pm.collectionVariables.get('priceOk'));",
+              "  pm.expect(account.balance).to.eql(expected);",
+              "  pm.collectionVariables.set('balance', String(account.balance));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/accounts/{{userId}}"
+      }
+    },
+    {
+      "name": "Письмо счастья",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('happiness letter saved', function () {",
+              "  const messages = pm.response.json();",
+              "  pm.expect(messages).to.be.an('array').with.lengthOf(1);",
+              "  pm.expect(messages[0].email).to.eql(pm.collectionVariables.get('email'));",
+              "  pm.expect(messages[0].text).to.include('Письмо счастья');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/notifications?email={{email}}"
+      }
+    },
+    {
+      "name": "Заказ, на который не хватает денег",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 409', function () {",
+              "  pm.response.to.have.status(409);",
+              "});",
+              "pm.test('order rejected', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.status).to.eql('rejected');",
+              "  pm.expect(order.price).to.eql(Number(pm.collectionVariables.get('priceFail')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"price\": {{priceFail}}\n}"
+        },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Деньги не изменились",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('balance unchanged', function () {",
+              "  const account = pm.response.json();",
+              "  pm.expect(account.balance).to.eql(Number(pm.collectionVariables.get('balance')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/accounts/{{userId}}"
+      }
+    },
+    {
+      "name": "Письмо горя",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('sorrow letter saved', function () {",
+              "  const messages = pm.response.json();",
+              "  pm.expect(messages).to.be.an('array').with.lengthOf(2);",
+              "  pm.expect(messages[1].text).to.include('Письмо горя');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/notifications?email={{email}}"
+      }
+    }
+  ]
+}
