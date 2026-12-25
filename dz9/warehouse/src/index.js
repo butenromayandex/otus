@@ -14,6 +14,8 @@ const pool = new Pool({
 const app = express();
 app.use(express.json());
 
+let unavailable = false;
+
 function asyncHandler(fn) {
   return (req, res, next) => {
     Promise.resolve(fn(req, res, next)).catch(next);
@@ -67,6 +69,14 @@ app.get(
   asyncHandler(async (_req, res) => {
     await pool.query('SELECT 1');
     return res.json({ status: 'OK' });
+  }),
+);
+
+app.post(
+  '/warehouse/unavailable',
+  asyncHandler(async (req, res) => {
+    unavailable = Boolean(req.body?.enabled);
+    return res.json({ enabled: unavailable });
   }),
 );
 
@@ -163,6 +173,9 @@ app.get(
 app.post(
   '/warehouse/reservations/:id/cancel',
   asyncHandler(async (req, res) => {
+    if (unavailable) {
+      return res.status(503).json({ message: 'warehouse unavailable' });
+    }
     const client = await pool.connect();
     try {
       await client.query('BEGIN');

@@ -27,10 +27,10 @@ fi
 minikube addons enable ingress
 
 echo "сборка образов в minikube..."
-minikube image build -t dz9-orders:0.1.0 ./orders
-minikube image build -t dz9-billing:0.1.0 ./billing
-minikube image build -t dz9-warehouse:0.1.0 ./warehouse
-minikube image build -t dz9-delivery:0.1.0 ./delivery
+minikube image build -t dz9-orders:0.1.1 ./orders
+minikube image build -t dz9-billing:0.1.1 ./billing
+minikube image build -t dz9-warehouse:0.1.1 ./warehouse
+minikube image build -t dz9-delivery:0.1.1 ./delivery
 
 kubectl -n ingress-nginx wait --for=condition=ready pod \
   -l app.kubernetes.io/component=controller \

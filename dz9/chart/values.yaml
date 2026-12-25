@@ -2,7 +2,7 @@ orders:
   replicaCount: 1
   image:
     repository: dz9-orders
-    tag: "0.1.0"
+    tag: "0.1.1"
     pullPolicy: Never
   service:
     port: 3000
@@ -11,7 +11,7 @@ billing:
   replicaCount: 1
   image:
     repository: dz9-billing
-    tag: "0.1.0"
+    tag: "0.1.1"
     pullPolicy: Never
   service:
     port: 3001
@@ -20,7 +20,7 @@ warehouse:
   replicaCount: 1
   image:
     repository: dz9-warehouse
-    tag: "0.1.0"
+    tag: "0.1.1"
     pullPolicy: Never
   service:
     port: 3002
@@ -29,7 +29,7 @@ delivery:
   replicaCount: 1
   image:
     repository: dz9-delivery
-    tag: "0.1.0"
+    tag: "0.1.1"
     pullPolicy: Never
   service:
     port: 3003
