@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  labels:
+    {{- include "chart.labels" . | nindent 4 }}
+data:
+  init.sql: |
+    CREATE DATABASE orders;
+    CREATE DATABASE billing;
+    CREATE DATABASE warehouse;
+    CREATE DATABASE delivery;

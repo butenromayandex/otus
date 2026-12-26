@@ -1,0 +1,42 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dz9
+  labels:
+    {{- include "chart.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: orders
+                port:
+                  number: {{ .Values.orders.service.port }}
+          - path: /billing
+            pathType: Prefix
+            backend:
+              service:
+                name: billing
+                port:
+                  number: {{ .Values.billing.service.port }}
+          - path: /warehouse
+            pathType: Prefix
+            backend:
+              service:
+                name: warehouse
+                port:
+                  number: {{ .Values.warehouse.service.port }}
+          - path: /delivery
+            pathType: Prefix
+            backend:
+              service:
+                name: delivery
+                port:
+                  number: {{ .Values.delivery.service.port }}
+{{- end }}
