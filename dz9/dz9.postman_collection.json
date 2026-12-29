@@ -1,0 +1,855 @@
+{
+  "info": {
+    "name": "dz9-saga",
+    "description": "Успешный заказ, откат саги и ошибка компенсации, если склад недоступен.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://arch.homework" },
+    { "key": "userId", "value": "" },
+    { "key": "sku", "value": "" },
+    { "key": "slot", "value": "" },
+    { "key": "deposit", "value": "" },
+    { "key": "amount", "value": "" },
+    { "key": "qty", "value": "" },
+    { "key": "stock", "value": "" },
+    { "key": "balance", "value": "" },
+    { "key": "paymentId", "value": "" },
+    { "key": "warehouseReservationId", "value": "" },
+    { "key": "payment2Id", "value": "" },
+    { "key": "warehouse2Id", "value": "" },
+    { "key": "user3Id", "value": "" },
+    { "key": "sku3", "value": "" },
+    { "key": "slot3", "value": "" },
+    { "key": "deposit3", "value": "" },
+    { "key": "amount3", "value": "" },
+    { "key": "stock3", "value": "" },
+    { "key": "balance3", "value": "" },
+    { "key": "order3Id", "value": "" },
+    { "key": "payment3Id", "value": "" },
+    { "key": "warehouse3Id", "value": "" },
+    { "key": "order4Id", "value": "" },
+    { "key": "payment4Id", "value": "" },
+    { "key": "warehouse4Id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Создать счёт",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const rand = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;",
+              "const deposit = 200 + Math.floor(Math.random() * 50);",
+              "const amount = 20 + Math.floor(Math.random() * 30);",
+              "pm.collectionVariables.set('userId', `user-${rand}`);",
+              "pm.collectionVariables.set('sku', `sku-${rand}`);",
+              "pm.collectionVariables.set('slot', `slot-${rand}`);",
+              "pm.collectionVariables.set('deposit', String(deposit));",
+              "pm.collectionVariables.set('amount', String(amount));",
+              "pm.collectionVariables.set('qty', '1');",
+              "pm.collectionVariables.set('stock', '5');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('empty account', function () {",
+              "  const account = pm.response.json();",
+              "  pm.expect(account.userId).to.eql(pm.collectionVariables.get('userId'));",
+              "  pm.expect(account.balance).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"userId\": \"{{userId}}\"\n}" },
+        "url": "{{baseUrl}}/billing/accounts"
+      }
+    },
+    {
+      "name": "Положить деньги",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('deposit applied', function () {",
+              "  pm.expect(pm.response.json().balance).to.eql(Number(pm.collectionVariables.get('deposit')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": {{deposit}}\n}" },
+        "url": "{{baseUrl}}/billing/accounts/{{userId}}/deposits"
+      }
+    },
+    {
+      "name": "Создать товар",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('stock set', function () {",
+              "  pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get('stock')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"stock\": {{stock}}\n}" },
+        "url": "{{baseUrl}}/warehouse/products"
+      }
+    },
+    {
+      "name": "Создать слот доставки",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('slot is free', function () { pm.expect(pm.response.json().free).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"slot\": \"{{slot}}\"\n}" },
+        "url": "{{baseUrl}}/delivery/slots"
+      }
+    },
+    {
+      "name": "Заказ проходит",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('order confirmed', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.status).to.eql('confirmed');",
+              "  pm.expect(order.failed).to.eql(null);",
+              "  pm.expect(order.paymentId).to.be.a('string');",
+              "  pm.expect(order.warehouseReservationId).to.be.a('string');",
+              "  pm.expect(order.deliveryReservationId).to.be.a('string');",
+              "  pm.collectionVariables.set('paymentId', order.paymentId);",
+              "  pm.collectionVariables.set('warehouseReservationId', order.warehouseReservationId);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"sku\": \"{{sku}}\",\n  \"qty\": {{qty}},\n  \"slot\": \"{{slot}}\",\n  \"amount\": {{amount}}\n}"
+        },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Деньги списаны",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('balance decreased', function () {",
+              "  const expected = Number(pm.collectionVariables.get('deposit')) - Number(pm.collectionVariables.get('amount'));",
+              "  pm.expect(pm.response.json().balance).to.eql(expected);",
+              "  pm.collectionVariables.set('balance', String(expected));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/billing/accounts/{{userId}}"
+      }
+    },
+    {
+      "name": "Товар зарезервирован",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('stock decreased', function () {",
+              "  const expected = Number(pm.collectionVariables.get('stock')) - Number(pm.collectionVariables.get('qty'));",
+              "  pm.expect(pm.response.json().stock).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/warehouse/products/{{sku}}"
+      }
+    },
+    {
+      "name": "Курьер занят",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('slot taken', function () { pm.expect(pm.response.json().free).to.eql(false); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/delivery/slots/{{slot}}"
+      }
+    },
+    {
+      "name": "Второй заказ на тот же слот откатывается",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 409', function () { pm.response.to.have.status(409); });",
+              "pm.test('delivery failed and saga cancelled', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.status).to.eql('cancelled');",
+              "  pm.expect(order.failed).to.eql('delivery');",
+              "  pm.collectionVariables.set('payment2Id', order.paymentId);",
+              "  pm.collectionVariables.set('warehouse2Id', order.warehouseReservationId);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"sku\": \"{{sku}}\",\n  \"qty\": {{qty}},\n  \"slot\": \"{{slot}}\",\n  \"amount\": {{amount}}\n}"
+        },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Деньги второго заказа вернулись",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('balance unchanged', function () {",
+              "  pm.expect(pm.response.json().balance).to.eql(Number(pm.collectionVariables.get('balance')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/billing/accounts/{{userId}}"
+      }
+    },
+    {
+      "name": "Резерв склада второго заказа снят",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('stock stayed after first order', function () {",
+              "  const expected = Number(pm.collectionVariables.get('stock')) - Number(pm.collectionVariables.get('qty'));",
+              "  pm.expect(pm.response.json().stock).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/warehouse/products/{{sku}}"
+      }
+    },
+    {
+      "name": "Платёж второго заказа отменён",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('payment cancelled', function () {",
+              "  pm.expect(pm.response.json().status).to.eql('cancelled');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/billing/payments/{{payment2Id}}"
+      }
+    },
+    {
+      "name": "Резерв склада помечен отменённым",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('reservation cancelled', function () {",
+              "  pm.expect(pm.response.json().status).to.eql('cancelled');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/warehouse/reservations/{{warehouse2Id}}"
+      }
+    },
+    {
+      "name": "Слот первого заказа всё ещё занят",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('first courier stays reserved', function () {",
+              "  pm.expect(pm.response.json().free).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/delivery/slots/{{slot}}"
+      }
+    },
+    {
+      "name": "Счёт для сценария с недоступным складом",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const rand = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;",
+              "const deposit = 200 + Math.floor(Math.random() * 50);",
+              "const amount = 20 + Math.floor(Math.random() * 30);",
+              "pm.collectionVariables.set('user3Id', `user-${rand}`);",
+              "pm.collectionVariables.set('sku3', `sku-${rand}`);",
+              "pm.collectionVariables.set('slot3', `slot-${rand}`);",
+              "pm.collectionVariables.set('deposit3', String(deposit));",
+              "pm.collectionVariables.set('amount3', String(amount));",
+              "pm.collectionVariables.set('stock3', '5');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('empty account', function () {",
+              "  pm.expect(pm.response.json().balance).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"userId\": \"{{user3Id}}\"\n}" },
+        "url": "{{baseUrl}}/billing/accounts"
+      }
+    },
+    {
+      "name": "Деньги для сценария с недоступным складом",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('deposit applied', function () {",
+              "  pm.expect(pm.response.json().balance).to.eql(Number(pm.collectionVariables.get('deposit3')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": {{deposit3}}\n}" },
+        "url": "{{baseUrl}}/billing/accounts/{{user3Id}}/deposits"
+      }
+    },
+    {
+      "name": "Товар для сценария с недоступным складом",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('stock set', function () {",
+              "  pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get('stock3')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku3}}\",\n  \"stock\": {{stock3}}\n}" },
+        "url": "{{baseUrl}}/warehouse/products"
+      }
+    },
+    {
+      "name": "Слот для сценария с недоступным складом",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('slot is free', function () { pm.expect(pm.response.json().free).to.eql(true); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"slot\": \"{{slot3}}\"\n}" },
+        "url": "{{baseUrl}}/delivery/slots"
+      }
+    },
+    {
+      "name": "Первый заказ занимает слот",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('order confirmed', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.status).to.eql('confirmed');",
+              "  pm.collectionVariables.set('order3Id', order.id);",
+              "  pm.collectionVariables.set('payment3Id', order.paymentId);",
+              "  pm.collectionVariables.set('warehouse3Id', order.warehouseReservationId);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{user3Id}}\",\n  \"sku\": \"{{sku3}}\",\n  \"qty\": 1,\n  \"slot\": \"{{slot3}}\",\n  \"amount\": {{amount3}}\n}"
+        },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Баланс после успешного заказа",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('balance decreased', function () {",
+              "  const expected = Number(pm.collectionVariables.get('deposit3')) - Number(pm.collectionVariables.get('amount3'));",
+              "  pm.expect(pm.response.json().balance).to.eql(expected);",
+              "  pm.collectionVariables.set('balance3', String(expected));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/billing/accounts/{{user3Id}}"
+      }
+    },
+    {
+      "name": "Склад недоступен для снятия резерва",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('warehouse cancel is down', function () {",
+              "  pm.expect(pm.response.json().enabled).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"enabled\": true\n}" },
+        "url": "{{baseUrl}}/warehouse/unavailable"
+      }
+    },
+    {
+      "name": "Доставка отказала, компенсация склада не прошла",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 503', function () { pm.response.to.have.status(503); });",
+              "pm.test('order stays compensating', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.status).to.eql('compensating');",
+              "  pm.expect(order.failed).to.eql('delivery');",
+              "  pm.expect(order.compensationFailed).to.eql('warehouse');",
+              "  pm.collectionVariables.set('order4Id', order.id);",
+              "  pm.collectionVariables.set('payment4Id', order.paymentId);",
+              "  pm.collectionVariables.set('warehouse4Id', order.warehouseReservationId);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{user3Id}}\",\n  \"sku\": \"{{sku3}}\",\n  \"qty\": 1,\n  \"slot\": \"{{slot3}}\",\n  \"amount\": {{amount3}}\n}"
+        },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Деньги второго заказа вернулись, хотя склад не снял резерв",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('balance restored', function () {",
+              "  pm.expect(pm.response.json().balance).to.eql(Number(pm.collectionVariables.get('balance3')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/billing/accounts/{{user3Id}}"
+      }
+    },
+    {
+      "name": "Платёж неуспешного заказа отменён",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('payment cancelled', function () {",
+              "  pm.expect(pm.response.json().status).to.eql('cancelled');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/billing/payments/{{payment4Id}}"
+      }
+    },
+    {
+      "name": "Заказ остался в compensating",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('order still compensating', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.status).to.eql('compensating');",
+              "  pm.expect(order.failed).to.eql('delivery');",
+              "  pm.expect(order.compensationFailed).to.eql('warehouse');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{order4Id}}"
+      }
+    },
+    {
+      "name": "Резерв склада неуспешного заказа ещё висит",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('reservation still reserved', function () {",
+              "  pm.expect(pm.response.json().status).to.eql('reserved');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/warehouse/reservations/{{warehouse4Id}}"
+      }
+    },
+    {
+      "name": "Остаток уменьшен и первым, и зависшим резервом",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('stock held by both reservations', function () {",
+              "  const expected = Number(pm.collectionVariables.get('stock3')) - 2;",
+              "  pm.expect(pm.response.json().stock).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/warehouse/products/{{sku3}}"
+      }
+    },
+    {
+      "name": "Склад снова доступен",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('warehouse cancel is up', function () {",
+              "  pm.expect(pm.response.json().enabled).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"enabled\": false\n}" },
+        "url": "{{baseUrl}}/warehouse/unavailable"
+      }
+    },
+    {
+      "name": "Повтор компенсации снимает резерв склада",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('order cancelled after retry', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.status).to.eql('cancelled');",
+              "  pm.expect(order.failed).to.eql('delivery');",
+              "  pm.expect(order.compensationFailed).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{order4Id}}/compensations"
+      }
+    },
+    {
+      "name": "После повтора деньги на месте",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('balance unchanged after retry', function () {",
+              "  pm.expect(pm.response.json().balance).to.eql(Number(pm.collectionVariables.get('balance3')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/billing/accounts/{{user3Id}}"
+      }
+    },
+    {
+      "name": "После повтора резерв склада снят",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('reservation cancelled', function () {",
+              "  pm.expect(pm.response.json().status).to.eql('cancelled');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/warehouse/reservations/{{warehouse4Id}}"
+      }
+    },
+    {
+      "name": "После повтора остаток как после первого заказа",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('stock restored to first order', function () {",
+              "  const expected = Number(pm.collectionVariables.get('stock3')) - 1;",
+              "  pm.expect(pm.response.json().stock).to.eql(expected);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/warehouse/products/{{sku3}}"
+      }
+    },
+    {
+      "name": "Первый заказ сценария остался confirmed",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('first order stays confirmed', function () {",
+              "  pm.expect(pm.response.json().status).to.eql('confirmed');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{order3Id}}"
+      }
+    }
+  ]
+}
