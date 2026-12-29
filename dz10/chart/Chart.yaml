@@ -1,0 +1,6 @@
+apiVersion: v2
+name: otus-dz10
+description: OTUS dz10 idempotent orders
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

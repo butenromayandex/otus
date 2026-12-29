@@ -1,0 +1,215 @@
+{
+  "info": {
+    "name": "dz10-idempotency",
+    "description": "Повтор POST /orders с тем же Idempotency-Key не создаёт второй заказ.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://arch.homework" },
+    { "key": "sku", "value": "" },
+    { "key": "qty", "value": "" },
+    { "key": "qtyOther", "value": "" },
+    { "key": "key1", "value": "" },
+    { "key": "key2", "value": "" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Создать заказ",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const rand = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;",
+              "const qty = 1 + Math.floor(Math.random() * 5);",
+              "pm.collectionVariables.set('sku', `sku-${rand}`);",
+              "pm.collectionVariables.set('qty', String(qty));",
+              "pm.collectionVariables.set('qtyOther', String(qty + 7));",
+              "pm.collectionVariables.set('key1', `key-${rand}`);",
+              "pm.collectionVariables.set('key2', `key-${rand}-b`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('order created', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order).to.have.property('id');",
+              "  pm.expect(order.sku).to.eql(pm.collectionVariables.get('sku'));",
+              "  pm.expect(order.qty).to.eql(Number(pm.collectionVariables.get('qty')));",
+              "  pm.collectionVariables.set('orderId', order.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{key1}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"qty\": {{qty}}\n}" },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Повтор с тем же ключом",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('same order', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.id).to.eql(pm.collectionVariables.get('orderId'));",
+              "  pm.expect(order.qty).to.eql(Number(pm.collectionVariables.get('qty')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{key1}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"qty\": {{qty}}\n}" },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Заказ один",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('single order for sku', function () {",
+              "  const sku = pm.collectionVariables.get('sku');",
+              "  const orders = pm.response.json().filter(function (order) { return order.sku === sku; });",
+              "  pm.expect(orders).to.have.lengthOf(1);",
+              "  pm.expect(orders[0].id).to.eql(pm.collectionVariables.get('orderId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Тот же ключ и другое тело",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{key1}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"qty\": {{qtyOther}}\n}" },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Старый заказ не изменился",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('qty unchanged', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.id).to.eql(pm.collectionVariables.get('orderId'));",
+              "  pm.expect(order.qty).to.eql(Number(pm.collectionVariables.get('qty')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders/{{orderId}}"
+      }
+    },
+    {
+      "name": "Другой ключ создаёт другой заказ",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('new order', function () {",
+              "  const order = pm.response.json();",
+              "  pm.expect(order.id).to.not.eql(pm.collectionVariables.get('orderId'));",
+              "  pm.expect(order.sku).to.eql(pm.collectionVariables.get('sku'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "{{key2}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"qty\": {{qty}}\n}" },
+        "url": "{{baseUrl}}/orders"
+      }
+    },
+    {
+      "name": "Теперь заказа два",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('two orders for sku', function () {",
+              "  const sku = pm.collectionVariables.get('sku');",
+              "  const orders = pm.response.json().filter(function (order) { return order.sku === sku; });",
+              "  pm.expect(orders).to.have.lengthOf(2);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/orders"
+      }
+    }
+  ]
+}
